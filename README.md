@@ -1,126 +1,56 @@
+<h1 align="center">Transaction Statistics API</h1>
+<h3 align="center">NestJS REST API that records transactions and returns statistics for the last 60 seconds</h3>
 
-# API de Estatísticas de Transações
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Node.js-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" alt="NestJS" />
+  <img src="https://img.shields.io/badge/Jest-C21325?style=for-the-badge&logo=jest&logoColor=white" alt="Jest" />
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+</p>
 
-Uma aplicação NestJS de alta performance que fornece uma API RESTful para registrar transações e calcular estatísticas em tempo real dos últimos 60 segundos. Construída seguindo princípios de arquitetura limpa e design orientado a domínio.
+A small NestJS exercise in Clean Architecture: post transactions, then read count, sum, average, minimum and maximum of those from the last 60 seconds. Data is kept in memory and is lost on restart. Logging uses Winston and validation uses class-validator.
 
-## Visão Geral do Projeto
+## How it works
 
-Esta aplicação foi projetada para lidar com transações financeiras com validação rigorosa de dados, fornecendo cálculos estatísticos em tempo real sobre os valores das transações. Possui armazenamento em memória para desempenho ideal, mantendo uma arquitetura limpa e de fácil manutenção.
-
-## Arquitetura
-
-O projeto segue os princípios de Arquitetura Limpa (Clean Architecture) e Design Orientado a Domínio (DDD) com as seguintes camadas:
-
-- **Core**: Contém a lógica de negócios e modelos de domínio
-  - **Base**: Classes abstratas e interfaces compartilhadas pelo domínio
-  - **Domain**: Entidades de domínio e mapeadores
-  - **Repositories**: Interfaces de repositório
-
-- **Use Cases**: Regras de negócio específicas da aplicação
-  - **Transactions**: Casos de uso para operações de transações
-  - **Statistics**: Casos de uso para operações de estatísticas
-
-- **Infrastructure**: Implementações e preocupações externas
-  - **Data**: Implementação de armazenamento de dados (cache em memória)
-  - **Framework**: Código específico do NestJS (controllers, modules)
-  - **Logger**: Implementação de log com Winston
-
-- **Shared**: Utilitários comuns e DTOs
-
-## Recursos Principais
-
-- Criação de transações com valor e timestamp
-- Exclusão de todas as transações
-- Obtenção de estatísticas em tempo real para transações dos últimos 60 segundos
-- Validação de dados e tratamento de erros
-- Endpoint de verificação de saúde (health check)
-- Limitação de taxa (rate limiting)
-- Documentação Swagger
-- Implantação com Docker
-- Cobertura abrangente de testes
-
-## Endpoints da API
-
-### Transações
-
-- `POST /transactions`: Criar uma nova transação
-  - Corpo: `{ "amount": number, "timestamp": string }`
-  - Resposta: 201 Created com objeto da transação
-
-- `DELETE /transactions`: Excluir todas as transações
-  - Resposta: 204 No Content
-
-### Estatísticas
-
-- `GET /statistics`: Obter estatísticas das transações dos últimos 60 segundos
-  - Resposta: `{ "count": number, "sum": number, "avg": number, "min": number, "max": number, "timestamp": string }`
-
-### Saúde
-
-- `GET /health`: Verificar o status de saúde da API
-
-## Instalação
-
-```bash
-# Instalar dependências
-yarn install
-```
-
-## Executando a Aplicação
-
-```bash
-# Modo de desenvolvimento
-yarn start:dev
-
-# Modo de produção
-yarn build
-yarn start:prod
-```
-
-## Testes
-
-```bash
-# Testes unitários
-yarn test
-
-# Testes E2E
-yarn test:e2e
-
-# Testes com cobertura
-yarn test:cov
-```
-
-## Suporte Docker
-
-A aplicação pode ser executada em um contêiner Docker usando o Dockerfile e o docker-compose.yml fornecidos:
-
-```bash
-# Construir e iniciar o contêiner
-docker-compose up -d
-
-# Parar o contêiner
-docker-compose down
-```
-
-## Tecnologias Utilizadas
-
-- NestJS
-- TypeScript
-- Jest para testes
-- Winston para logging
-- Swagger para documentação da API
-- Docker para conteinerização
-- Class Validator & Class Transformer para validação e transformação
-
-## Estrutura do Projeto
+![Controllers call use cases, which read and write an in-memory store](.github/assets/layers.svg)
 
 ```
 src/
-  core/              # Núcleo do domínio (entidades, interfaces de repositórios)
-  use-cases/         # Casos de uso da aplicação
-  infra/             # Implementações de infraestrutura
-    data/            # Armazenamento de dados (implementação em memória)
-    framework/       # Código específico do NestJS
-    logger/          # Implementação de logging
-  shared/            # Utilitários compartilhados, DTOs, exceções
+  core/        domain entities and repository interfaces
+  use-cases/   transactions and statistics
+  infra/       NestJS controllers and modules, in-memory data, logger
+  shared/      DTOs, utilities, exceptions
 ```
+
+## Endpoints
+
+| Method and path | Description |
+| --- | --- |
+| `POST /transactions` | Create a transaction: `{ "amount": number, "timestamp": string }` |
+| `DELETE /transactions` | Delete all transactions |
+| `GET /statistics` | `count`, `sum`, `avg`, `min`, `max` over the last 60 seconds |
+| `GET /health` | Health check |
+
+Swagger UI is served at `/`.
+
+## Running
+
+```bash
+yarn install
+yarn start:dev   # http://localhost:3000
+```
+
+With Docker: `docker-compose up -d` to start, `docker-compose down` to stop.
+
+## Tests
+
+```bash
+yarn test
+yarn test:e2e
+```
+
+## Known issues
+
+- Rate limiting is configured but no guard is registered, so it is not applied.
+- `yarn start:prod` points to `dist/main`; after `yarn build` the entry point is `dist/infra/framework/main` (the Dockerfile uses the correct path).
